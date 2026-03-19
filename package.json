@@ -1,0 +1,52 @@
+{
+  "name": "scaleway-todo",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev:api": "tsx watch src/api/index.ts",
+    "dev:ui": "next dev src/ui",
+    "dev": "concurrently \"pnpm dev:api\" \"pnpm dev:ui\"",
+    "build:api": "tsc -p tsconfig.api.json",
+    "build:ui": "next build src/ui",
+    "build": "pnpm build:api && pnpm build:ui",
+    "start:api": "node dist/api/index.js",
+    "start:ui": "next start src/ui",
+    "lint": "eslint src --ext .ts,.tsx",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/ui/tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fastify/cors": "^9.0.1",
+    "dotenv": "^16.4.5",
+    "fastify": "^4.28.1",
+    "next": "^14.2.5",
+    "pg": "^8.12.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.12",
+    "@types/pg": "^8.11.6",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@types/supertest": "^6.0.2",
+    "@typescript-eslint/eslint-plugin": "^7.17.0",
+    "@typescript-eslint/parser": "^7.17.0",
+    "autoprefixer": "^10.4.27",
+    "concurrently": "^8.2.2",
+    "eslint": "^8.57.0",
+    "eslint-config-next": "^14.2.5",
+    "postcss": "^8.5.8",
+    "supertest": "^7.0.0",
+    "tailwindcss": "^4.2.2",
+    "tsx": "^4.16.2",
+    "typescript": "^5.5.4",
+    "vitest": "^2.0.5"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "unrs-resolver"
+    ]
+  }
+}

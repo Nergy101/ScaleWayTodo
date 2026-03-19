@@ -1,0 +1,42 @@
+{
+  "permissions": {
+    "allow": [
+      "Agent(general-purpose)",
+      "Agent(backend)",
+      "Agent(frontend)",
+      "Agent(devops)",
+      "Agent(qa)"
+    ],
+    "deny": [
+      "Bash(git push*)",
+      "Bash(rm -rf*)",
+      "Bash(DROP *)",
+      "Bash(terraform apply*)",
+      "Bash(terraform destroy*)",
+      "Bash(scw * delete*)",
+      "Bash(scw * destroy*)"
+    ]
+  },
+  "hooks": {
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"[$(date +%H:%M:%S)] Agent finished\" >> /tmp/agent-log.txt"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pnpm test --silent 2>&1 | tail -5 >> /tmp/agent-log.txt && pnpm typecheck --silent 2>&1 | tail -5 >> /tmp/agent-log.txt"
+          }
+        ]
+      }
+    ]
+  }
+}
