@@ -156,6 +156,17 @@ scw rdb database create \
   name="$DB_NAME" \
   region="$REGION" 2>/dev/null || warn "Database may already exist — continuing"
 
+# Grant the app user full access to the database
+# (Scaleway creates databases owned by _rdb_superadmin; the app user needs explicit grants)
+log "Granting '$DB_USER' ALL privileges on '$DB_NAME'..."
+scw rdb privilege set \
+  instance-id="$RDB_ID" \
+  database-name="$DB_NAME" \
+  user-name="$DB_USER" \
+  permission=all \
+  region="$REGION"
+ok "Privileges granted"
+
 # Get the endpoint
 RDB_IP=$(scw rdb instance get "$RDB_ID" region="$REGION" -o json | jq -r '.endpoints[0].ip')
 RDB_PORT=$(scw rdb instance get "$RDB_ID" region="$REGION" -o json | jq -r '.endpoints[0].port')
