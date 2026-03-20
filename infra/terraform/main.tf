@@ -58,6 +58,14 @@ resource "scaleway_container" "api" {
   secret_environment_variables = {
     DATABASE_URL = "postgresql://${var.db_user}:${var.db_password}@${try(scaleway_rdb_instance.main.load_balancer[0].ip, "")}:${try(scaleway_rdb_instance.main.load_balancer[0].port, 5432)}/${var.db_name}"
   }
+
+  # Workaround for Scaleway provider bug: secret_environment_variables are
+  # write-only — the API never returns them, so Terraform can't reconcile the
+  # plan and throws "inconsistent final plan". Ignoring changes prevents this
+  # while keeping the value stored as a secret in Scaleway.
+  lifecycle {
+    ignore_changes = [secret_environment_variables]
+  }
 }
 
 # Scaleway Serverless Container — UI
