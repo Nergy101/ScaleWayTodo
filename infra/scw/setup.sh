@@ -149,11 +149,7 @@ ok "Database endpoint: ${RDB_IP}:${RDB_PORT}"
 API_IMAGE="${REGISTRY_ENDPOINT}/${PROJECT_NAME}-api:latest"
 
 log "Logging in to Scaleway Container Registry..."
-scw registry token create \
-  description="setup-script-$(date +%s)" \
-  namespace-id="$REGISTRY_NS_ID" \
-  region="$REGION" -o json | jq -r '.secret_key' \
-  | docker login "rg.${REGION}.scw.cloud" -u nologin --password-stdin
+scw registry login region="$REGION"
 
 log "Building API image..."
 docker build -f "$REPO_ROOT/Dockerfile.api" -t "$API_IMAGE" "$REPO_ROOT"
