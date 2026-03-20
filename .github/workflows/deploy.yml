@@ -102,6 +102,8 @@ jobs:
           tags: |
             ${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ vars.PROJECT_NAME }}-ui:${{ github.sha }}
             ${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ vars.PROJECT_NAME }}-ui:latest
+          build-args: |
+            API_URL=${{ secrets.API_URL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

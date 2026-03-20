@@ -257,6 +257,7 @@ Go to **Settings → Secrets and variables → Actions → Secrets** and add:
 | `SCW_UI_CONTAINER_ID` | ID of the UI Serverless Container | Console → Serverless → Containers, or `scw container container list` |
 | `DATABASE_URL` | Production PostgreSQL connection string | Constructed from Terraform outputs (see above) |
 | `TEST_DATABASE_URL` | CI test database connection string | `postgresql://postgres:postgres@localhost:5432/todos_test` (uses the Actions postgres service — set this value literally) |
+| `API_URL` | Production API base URL baked into the UI image at build time | `https://<api_url output from terraform>` — the public domain of the API Serverless Container |
 
 ### Required GitHub Variables
 

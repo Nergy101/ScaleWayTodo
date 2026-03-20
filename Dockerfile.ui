@@ -17,6 +17,11 @@ COPY src/ui/ ./src/ui/
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
+# API_URL is baked into the Next.js routes manifest at build time.
+# Override via --build-arg API_URL=https://your-api for production builds.
+ARG API_URL=http://api:3001
+ENV API_URL=${API_URL}
+
 RUN pnpm build:ui
 
 FROM node:20-alpine AS runner
