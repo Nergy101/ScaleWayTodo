@@ -19,7 +19,7 @@ resource "scaleway_rdb_instance" "main" {
   node_type                  = "DB-DEV-S"
   engine                     = "PostgreSQL-15"
   is_ha_cluster              = false
-  disable_backup             = true
+  disable_backup             = false
   backup_schedule_frequency  = 24
   user_name                  = var.db_user
   password                   = var.db_password
@@ -56,7 +56,7 @@ resource "scaleway_container" "api" {
   }
 
   secret_environment_variables = {
-    DATABASE_URL = "postgresql://${var.db_user}:${var.db_password}@${scaleway_rdb_instance.main.load_balancer[0].ip}:${scaleway_rdb_instance.main.load_balancer[0].port}/${var.db_name}"
+    DATABASE_URL = "postgresql://${var.db_user}:${var.db_password}@${try(scaleway_rdb_instance.main.load_balancer[0].ip, "")}:${try(scaleway_rdb_instance.main.load_balancer[0].port, 5432)}/${var.db_name}"
   }
 }
 

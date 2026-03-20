@@ -15,6 +15,6 @@ output "registry_endpoint" {
 
 output "db_endpoint" {
   description = "Scaleway Managed Database endpoint"
-  value       = "${scaleway_rdb_instance.main.load_balancer[0].ip}:${scaleway_rdb_instance.main.load_balancer[0].port}"
+  value       = try("${scaleway_rdb_instance.main.load_balancer[0].ip}:${scaleway_rdb_instance.main.load_balancer[0].port}", null)
   sensitive   = true
 }
