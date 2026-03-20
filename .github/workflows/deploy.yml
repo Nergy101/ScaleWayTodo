@@ -7,8 +7,8 @@ on:
     branches: [main]
 
 env:
-  SCW_REGION: fr-par
-  SCW_REGISTRY: rg.fr-par.scw.cloud
+  SCW_REGION: nl-ams
+  SCW_REGISTRY: rg.nl-ams.scw.cloud
   NODE_VERSION: '20'
 
 jobs:

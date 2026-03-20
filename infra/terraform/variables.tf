@@ -12,13 +12,13 @@ variable "env" {
 variable "scw_region" {
   description = "Scaleway region"
   type        = string
-  default     = "fr-par"
+  default     = "nl-ams"
 }
 
 variable "scw_zone" {
   description = "Scaleway zone"
   type        = string
-  default     = "fr-par-1"
+  default     = "nl-ams-1"
 }
 
 variable "db_user" {
