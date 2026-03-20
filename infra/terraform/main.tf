@@ -47,7 +47,7 @@ resource "scaleway_container" "api" {
   registry_image = "${scaleway_registry_namespace.main.endpoint}/${var.project_name}-api:${var.api_image_tag}"
   port           = 3001
   cpu_limit      = 1120
-  memory_limit   = 512
+  memory_limit   = 1120
   min_scale      = 0
   max_scale      = 5
 
