@@ -3,6 +3,11 @@ output "api_url" {
   value       = scaleway_container.api.domain_name
 }
 
+output "ui_url" {
+  description = "Scaleway Serverless Container URL for the UI"
+  value       = scaleway_container.ui.domain_name
+}
+
 output "registry_endpoint" {
   description = "Scaleway Container Registry endpoint"
   value       = scaleway_registry_namespace.main.endpoint

@@ -15,14 +15,15 @@ provider "scaleway" {
 
 # Scaleway Managed PostgreSQL
 resource "scaleway_rdb_instance" "main" {
-  name           = "${var.project_name}-db-${var.env}"
-  node_type      = "DB-DEV-S"
-  engine         = "PostgreSQL-15"
-  is_ha_cluster  = false
-  disable_backup = true
-  user_name      = var.db_user
-  password       = var.db_password
-  tags           = ["env:${var.env}", "project:${var.project_name}"]
+  name                       = "${var.project_name}-db-${var.env}"
+  node_type                  = "DB-DEV-S"
+  engine                     = "PostgreSQL-15"
+  is_ha_cluster              = false
+  disable_backup             = true
+  backup_schedule_frequency  = 24
+  user_name                  = var.db_user
+  password                   = var.db_password
+  tags                       = ["env:${var.env}", "project:${var.project_name}"]
 }
 
 # Scaleway Container Registry Namespace
@@ -41,14 +42,14 @@ resource "scaleway_container_namespace" "main" {
 
 # Scaleway Serverless Container — API
 resource "scaleway_container" "api" {
-  name         = "${var.project_name}-api-${var.env}"
-  namespace_id = scaleway_container_namespace.main.id
-  registry_image = "${scaleway_registry_namespace.main.endpoint}/${var.project_name}-api:latest"
-  port         = 3000
-  cpu_limit    = 1120
-  memory_limit = 512
-  min_scale    = 0
-  max_scale    = 5
+  name           = "${var.project_name}-api-${var.env}"
+  namespace_id   = scaleway_container_namespace.main.id
+  registry_image = "${scaleway_registry_namespace.main.endpoint}/${var.project_name}-api:${var.api_image_tag}"
+  port           = 3001
+  cpu_limit      = 1120
+  memory_limit   = 512
+  min_scale      = 0
+  max_scale      = 5
 
   environment_variables = {
     NODE_ENV = var.env
@@ -56,6 +57,22 @@ resource "scaleway_container" "api" {
 
   secret_environment_variables = {
     DATABASE_URL = "postgresql://${var.db_user}:${var.db_password}@${scaleway_rdb_instance.main.load_balancer[0].ip}:${scaleway_rdb_instance.main.load_balancer[0].port}/${var.db_name}"
-    JWT_SECRET   = var.jwt_secret
+  }
+}
+
+# Scaleway Serverless Container — UI
+resource "scaleway_container" "ui" {
+  name           = "${var.project_name}-ui-${var.env}"
+  namespace_id   = scaleway_container_namespace.main.id
+  registry_image = "${scaleway_registry_namespace.main.endpoint}/${var.project_name}-ui:${var.ui_image_tag}"
+  port           = 3000
+  cpu_limit      = 560
+  memory_limit   = 256
+  min_scale      = 0
+  max_scale      = 5
+
+  environment_variables = {
+    NODE_ENV            = var.env
+    NEXT_PUBLIC_API_URL = "https://${scaleway_container.api.domain_name}"
   }
 }

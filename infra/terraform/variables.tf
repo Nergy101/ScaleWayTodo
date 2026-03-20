@@ -38,8 +38,14 @@ variable "db_name" {
   default     = "app"
 }
 
-variable "jwt_secret" {
-  description = "JWT signing secret"
+variable "api_image_tag" {
+  description = "Docker image tag for the API container"
   type        = string
-  sensitive   = true
+  default     = "latest"
+}
+
+variable "ui_image_tag" {
+  description = "Docker image tag for the UI container"
+  type        = string
+  default     = "latest"
 }
