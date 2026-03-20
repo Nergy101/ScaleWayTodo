@@ -159,7 +159,7 @@ scw rdb database create \
 # Get the endpoint
 RDB_IP=$(scw rdb instance get "$RDB_ID" region="$REGION" -o json | jq -r '.endpoints[0].ip')
 RDB_PORT=$(scw rdb instance get "$RDB_ID" region="$REGION" -o json | jq -r '.endpoints[0].port')
-DATABASE_URL="postgresql://${DB_USER}:${DB_PASSWORD}@${RDB_IP}:${RDB_PORT}/${DB_NAME}"
+DATABASE_URL="postgresql://${DB_USER}:${DB_PASSWORD}@${RDB_IP}:${RDB_PORT}/${DB_NAME}?sslmode=require"
 ok "Database endpoint: ${RDB_IP}:${RDB_PORT}"
 
 # ── build and push API image ──────────────────────────────────────────────────
