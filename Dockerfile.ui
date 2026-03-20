@@ -1,4 +1,4 @@
-FROM node:20-alpine AS deps
+FROM --platform=linux/amd64 node:20-alpine AS deps
 WORKDIR /app
 
 RUN npm install -g pnpm
@@ -6,7 +6,7 @@ RUN npm install -g pnpm
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
-FROM node:20-alpine AS builder
+FROM --platform=linux/amd64 node:20-alpine AS builder
 WORKDIR /app
 
 RUN npm install -g pnpm
@@ -24,7 +24,7 @@ ENV API_URL=${API_URL}
 
 RUN pnpm build:ui
 
-FROM node:20-alpine AS runner
+FROM --platform=linux/amd64 node:20-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

@@ -46,13 +46,30 @@ load_state() {
 wait_for_container() {
   local id="$1" label="$2"
   log "Waiting for $label to finish deploying..."
-  local status=""
+  local status="" raw=""
   for _ in $(seq 1 30); do
-    status=$(scw container container get "$id" region="$REGION" -o json | jq -r '.status')
+    raw=$(scw container container get "$id" region="$REGION" -o json)
+    status=$(echo "$raw" | jq -r '.status')
     [[ "$status" == "ready" ]] && { ok "$label is ready"; return 0; }
-    [[ "$status" == "error" ]] && die "$label ended in error state"
+    if [[ "$status" == "error" ]]; then
+      echo ""
+      echo -e "${RED}Container error details:${NC}"
+      echo "$raw" | jq -r '
+        "  Status:        " + .status,
+        "  Error message: " + (.error_message // "none"),
+        "  Image:         " + .registry_image
+      '
+      echo ""
+      echo -e "${YELLOW}Tips:${NC}"
+      echo "  1. Check the image is accessible: scw registry image list region=$REGION"
+      echo "  2. Check container logs in the Scaleway console → Serverless → Containers → $label → Logs"
+      echo "  3. Test the image locally: docker run --rm -e DATABASE_URL=... <image> node dist/api/index.js"
+      die "$label ended in error state"
+    fi
+    echo -n "."
     sleep 10
   done
+  echo ""
   die "Timed out waiting for $label (status: $status)"
 }
 
@@ -151,8 +168,8 @@ API_IMAGE="${REGISTRY_ENDPOINT}/${PROJECT_NAME}-api:latest"
 log "Logging in to Scaleway Container Registry..."
 scw registry login region="$REGION"
 
-log "Building API image..."
-docker build -f "$REPO_ROOT/Dockerfile.api" -t "$API_IMAGE" "$REPO_ROOT"
+log "Building API image (linux/amd64)..."
+docker build --platform linux/amd64 -f "$REPO_ROOT/Dockerfile.api" -t "$API_IMAGE" "$REPO_ROOT"
 log "Pushing API image..."
 docker push "$API_IMAGE"
 ok "API image pushed: $API_IMAGE"
@@ -203,8 +220,8 @@ ok "Migrations complete"
 # ── build and push UI image ───────────────────────────────────────────────────
 UI_IMAGE="${REGISTRY_ENDPOINT}/${PROJECT_NAME}-ui:latest"
 
-log "Building UI image (baking API_URL=${API_URL})..."
-docker build -f "$REPO_ROOT/Dockerfile.ui" \
+log "Building UI image (linux/amd64, baking API_URL=${API_URL})..."
+docker build --platform linux/amd64 -f "$REPO_ROOT/Dockerfile.ui" \
   --build-arg API_URL="$API_URL" \
   -t "$UI_IMAGE" \
   "$REPO_ROOT"
