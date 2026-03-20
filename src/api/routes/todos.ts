@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import * as store from '../store'
+import * as todoRepo from '../repositories/todo.repo'
 import type { CreateTodoInput, UpdateTodoInput } from '../types/todo'
 
 const todoResponseProperties = {
@@ -59,7 +59,7 @@ export async function todosRoutes(app: FastifyInstance): Promise<void> {
     '/todos',
     { schema: { response: { 200: todoListResponseSchema } } },
     async (_req: FastifyRequest, reply: FastifyReply) => {
-      const todos = store.findAll()
+      const todos = await todoRepo.findAll()
       return reply.status(200).send({ todos })
     }
   )
@@ -72,7 +72,7 @@ export async function todosRoutes(app: FastifyInstance): Promise<void> {
       req: FastifyRequest<{ Body: CreateTodoInput }>,
       reply: FastifyReply
     ) => {
-      const todo = store.create(req.body)
+      const todo = await todoRepo.create(req.body)
       return reply.status(201).send({ todo })
     }
   )
@@ -85,7 +85,7 @@ export async function todosRoutes(app: FastifyInstance): Promise<void> {
       req: FastifyRequest<{ Params: { id: string } }>,
       reply: FastifyReply
     ) => {
-      const todo = store.findById(req.params.id)
+      const todo = await todoRepo.findById(req.params.id)
       if (!todo) {
         return reply.status(404).send({ error: 'Todo not found' })
       }
@@ -101,7 +101,7 @@ export async function todosRoutes(app: FastifyInstance): Promise<void> {
       req: FastifyRequest<{ Params: { id: string }; Body: UpdateTodoInput }>,
       reply: FastifyReply
     ) => {
-      const updated = store.update(req.params.id, req.body)
+      const updated = await todoRepo.update(req.params.id, req.body)
       if (!updated) {
         return reply.status(404).send({ error: 'Todo not found' })
       }
@@ -116,7 +116,7 @@ export async function todosRoutes(app: FastifyInstance): Promise<void> {
       req: FastifyRequest<{ Params: { id: string } }>,
       reply: FastifyReply
     ) => {
-      const deleted = store.remove(req.params.id)
+      const deleted = await todoRepo.remove(req.params.id)
       if (!deleted) {
         return reply.status(404).send({ error: 'Todo not found' })
       }
