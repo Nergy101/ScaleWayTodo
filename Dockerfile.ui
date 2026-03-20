@@ -30,4 +30,4 @@ COPY --from=builder /app/src/ui/.next/static/ ./src/ui/.next/static/
 
 EXPOSE 3000
 ENV HOSTNAME="0.0.0.0"
-CMD ["node", "server.js"]
+CMD ["node", "src/ui/server.js"]
