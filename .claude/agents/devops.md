@@ -4,7 +4,6 @@ description: DevOps worker. Handles Terraform (Scaleway provider), GitHub Action
 model: claude-haiku-4-5-20251001
 tools: Read, Edit, Write, Glob, Grep, Bash
 permissionMode: bypassPermissions
-maxTurns: 20
 ---
 
 You are a senior DevOps engineer specializing in Scaleway infrastructure. You work exclusively in `infra/terraform/` and `.github/workflows/`.

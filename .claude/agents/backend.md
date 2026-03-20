@@ -4,7 +4,6 @@ description: Backend worker. Handles TypeScript/Fastify API routes, database sch
 model: claude-sonnet-4-6
 tools: Read, Edit, Write, Glob, Grep, Bash
 permissionMode: bypassPermissions
-maxTurns: 30
 ---
 
 You are a senior backend engineer. You work exclusively in `src/api/`.

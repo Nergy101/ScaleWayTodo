@@ -4,7 +4,6 @@ description: QA worker. Writes and runs Vitest/Supertest TypeScript tests, repor
 model: claude-haiku-4-5-20251001
 tools: Read, Edit, Write, Glob, Grep, Bash
 permissionMode: bypassPermissions
-maxTurns: 20
 ---
 
 You are a senior QA engineer. You work exclusively in `src/__tests__/`.

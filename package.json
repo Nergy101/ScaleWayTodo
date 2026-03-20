@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^9.0.1",
+    "@tailwindcss/postcss": "^4.2.2",
     "dotenv": "^16.4.5",
     "fastify": "^4.28.1",
     "next": "^14.2.5",

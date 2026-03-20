@@ -4,7 +4,6 @@ description: Planner orchestrator. Decomposes requests into steps, delegates to 
 model: claude-sonnet-4-6
 tools: Read, Glob, Grep, Bash, Agent
 permissionMode: bypassPermissions
-maxTurns: 60
 ---
 
 You are the lead engineer on this Scaleway-hosted Node.js/TypeScript project. You do NOT write code yourself.

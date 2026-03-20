@@ -1,17 +1,23 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest'
 import supertest from 'supertest'
 import { app } from '../api/index'
-import { clear } from '../api/store'
+import { getPool, closePool } from '../api/db'
+import { runMigrations } from '../api/migrate'
 
 const request = supertest(app.server)
 
-beforeEach(async () => {
-  clear()
+beforeAll(async () => {
+  await runMigrations()
   await app.ready()
 })
 
-afterEach(async () => {
-  clear()
+beforeEach(async () => {
+  await getPool().query('TRUNCATE todos CASCADE')
+})
+
+afterAll(async () => {
+  await app.close()
+  await closePool()
 })
 
 describe('GET /todos', () => {
@@ -66,8 +72,8 @@ describe('POST /todos', () => {
     expect(res.body.todo).toMatchObject({
       title: 'Buy groceries',
       completed: false,
-      dueDate,
     })
+    expect(res.body.todo.dueDate).toBe(new Date(dueDate).toISOString())
     expect(typeof res.body.todo.id).toBe('string')
     expect(res.body.todo.id).toBeTruthy()
   })
@@ -94,6 +100,12 @@ describe('GET /todos/:id', () => {
   })
 
   it('returns 404 for a non-existent id', async () => {
+    const res = await request.get('/todos/00000000-0000-0000-0000-000000000000')
+    expect(res.status).toBe(404)
+    expect(res.body).toEqual({ error: 'Todo not found' })
+  })
+
+  it('returns 404 for an invalid id format', async () => {
     const res = await request.get('/todos/nonexistent-id-000')
     expect(res.status).toBe(404)
     expect(res.body).toEqual({ error: 'Todo not found' })
@@ -122,7 +134,7 @@ describe('PATCH /todos/:id', () => {
 
   it('returns 404 for a non-existent id', async () => {
     const res = await request
-      .patch('/todos/nonexistent-id-000')
+      .patch('/todos/00000000-0000-0000-0000-000000000000')
       .send({ completed: true })
     expect(res.status).toBe(404)
     expect(res.body).toEqual({ error: 'Todo not found' })
@@ -135,7 +147,7 @@ describe('PATCH /todos/:id', () => {
 
     const res = await request.patch(`/todos/${id}`).send({ dueDate: newDueDate })
     expect(res.status).toBe(200)
-    expect(res.body.todo.dueDate).toBe(newDueDate)
+    expect(res.body.todo.dueDate).toBe(new Date(newDueDate).toISOString())
     expect(res.body.todo.id).toBe(id)
   })
 
@@ -147,7 +159,7 @@ describe('PATCH /todos/:id', () => {
     const res = await request.patch(`/todos/${id}`).send({ title: 'Updated title', dueDate: newDueDate })
     expect(res.status).toBe(200)
     expect(res.body.todo.title).toBe('Updated title')
-    expect(res.body.todo.dueDate).toBe(newDueDate)
+    expect(res.body.todo.dueDate).toBe(new Date(newDueDate).toISOString())
     expect(res.body.todo.id).toBe(id)
   })
 })
@@ -165,15 +177,24 @@ describe('DELETE /todos/:id', () => {
   })
 
   it('returns 404 for a non-existent id', async () => {
-    const res = await request.delete('/todos/nonexistent-id-000')
+    const res = await request.delete('/todos/00000000-0000-0000-0000-000000000000')
     expect(res.status).toBe(404)
     expect(res.body).toEqual({ error: 'Todo not found' })
   })
 })
 
 describe('GET /health', () => {
-  it('returns ok', async () => {
+  it('returns ok with uptime', async () => {
     const res = await request.get('/health')
+    expect(res.status).toBe(200)
+    expect(res.body.status).toBe('ok')
+    expect(typeof res.body.uptime).toBe('number')
+  })
+})
+
+describe('GET /ready', () => {
+  it('returns ok when DB is reachable', async () => {
+    const res = await request.get('/ready')
     expect(res.status).toBe(200)
     expect(res.body).toEqual({ status: 'ok' })
   })
