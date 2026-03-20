@@ -27,7 +27,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY --from=builder /app/src/ui/.next/standalone/ ./
 COPY --from=builder /app/src/ui/.next/static/ ./src/ui/.next/static/
-COPY --from=builder /app/src/ui/public/ ./src/ui/public/
 
 EXPOSE 3000
 ENV HOSTNAME="0.0.0.0"
