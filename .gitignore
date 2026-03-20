@@ -16,6 +16,9 @@ src/ui/next-env.d.ts
 !.env.example
 *.secret.*
 
+# Scaleway CLI setup state (contains secrets)
+infra/scw/.deployed.env
+
 # Terraform
 infra/terraform/.terraform/
 infra/terraform/.terraform.lock.hcl
