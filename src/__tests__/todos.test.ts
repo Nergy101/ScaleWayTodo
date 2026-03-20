@@ -58,6 +58,29 @@ describe('POST /todos', () => {
     const res = await request.post('/todos').send({ title: 123 })
     expect(res.status).toBe(400)
   })
+
+  it('creates a todo with dueDate and returns it in the response', async () => {
+    const dueDate = '2026-04-20T10:00:00Z'
+    const res = await request.post('/todos').send({ title: 'Buy groceries', dueDate })
+    expect(res.status).toBe(201)
+    expect(res.body.todo).toMatchObject({
+      title: 'Buy groceries',
+      completed: false,
+      dueDate,
+    })
+    expect(typeof res.body.todo.id).toBe('string')
+    expect(res.body.todo.id).toBeTruthy()
+  })
+
+  it('creates a todo without dueDate and it is undefined in response', async () => {
+    const res = await request.post('/todos').send({ title: 'Task without deadline' })
+    expect(res.status).toBe(201)
+    expect(res.body.todo).toMatchObject({
+      title: 'Task without deadline',
+      completed: false,
+    })
+    expect(res.body.todo.dueDate).toBeUndefined()
+  })
 })
 
 describe('GET /todos/:id', () => {
@@ -103,6 +126,29 @@ describe('PATCH /todos/:id', () => {
       .send({ completed: true })
     expect(res.status).toBe(404)
     expect(res.body).toEqual({ error: 'Todo not found' })
+  })
+
+  it('updates the dueDate', async () => {
+    const createRes = await request.post('/todos').send({ title: 'Task with deadline' })
+    const id: string = createRes.body.todo.id as string
+    const newDueDate = '2026-05-15T14:30:00Z'
+
+    const res = await request.patch(`/todos/${id}`).send({ dueDate: newDueDate })
+    expect(res.status).toBe(200)
+    expect(res.body.todo.dueDate).toBe(newDueDate)
+    expect(res.body.todo.id).toBe(id)
+  })
+
+  it('updates dueDate and title together', async () => {
+    const createRes = await request.post('/todos').send({ title: 'Original title' })
+    const id: string = createRes.body.todo.id as string
+    const newDueDate = '2026-06-20T09:00:00Z'
+
+    const res = await request.patch(`/todos/${id}`).send({ title: 'Updated title', dueDate: newDueDate })
+    expect(res.status).toBe(200)
+    expect(res.body.todo.title).toBe('Updated title')
+    expect(res.body.todo.dueDate).toBe(newDueDate)
+    expect(res.body.todo.id).toBe(id)
   })
 })
 
