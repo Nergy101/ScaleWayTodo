@@ -19,6 +19,7 @@ export function create(input: CreateTodoInput): Todo {
     id: randomUUID(),
     title: input.title,
     completed: false,
+    ...(input.dueDate !== undefined ? { dueDate: input.dueDate } : {}),
     createdAt: now,
     updatedAt: now,
   }
@@ -33,6 +34,7 @@ export function update(id: string, input: UpdateTodoInput): Todo | undefined {
     ...existing,
     ...(input.title !== undefined ? { title: input.title } : {}),
     ...(input.completed !== undefined ? { completed: input.completed } : {}),
+    ...(input.dueDate !== undefined ? { dueDate: input.dueDate } : {}),
     updatedAt: new Date(),
   }
   store.set(id, updated)

@@ -2,11 +2,21 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import * as store from '../store'
 import type { CreateTodoInput, UpdateTodoInput } from '../types/todo'
 
+const todoResponseProperties = {
+  id: { type: 'string' },
+  title: { type: 'string' },
+  completed: { type: 'boolean' },
+  dueDate: { type: 'string' },
+  createdAt: { type: 'string' },
+  updatedAt: { type: 'string' },
+} as const
+
 const createBodySchema = {
   type: 'object',
   required: ['title'],
   properties: {
     title: { type: 'string', minLength: 1 },
+    dueDate: { type: 'string' },
   },
   additionalProperties: false,
 } as const
@@ -16,21 +26,48 @@ const updateBodySchema = {
   properties: {
     title: { type: 'string', minLength: 1 },
     completed: { type: 'boolean' },
+    dueDate: { type: 'string' },
   },
   additionalProperties: false,
 } as const
 
+const todoResponseSchema = {
+  type: 'object',
+  properties: todoResponseProperties,
+} as const
+
+const todoListResponseSchema = {
+  type: 'object',
+  properties: {
+    todos: {
+      type: 'array',
+      items: todoResponseSchema,
+    },
+  },
+} as const
+
+const singleTodoResponseSchema = {
+  type: 'object',
+  properties: {
+    todo: todoResponseSchema,
+  },
+} as const
+
 export async function todosRoutes(app: FastifyInstance): Promise<void> {
   // GET /todos
-  app.get('/todos', async (_req: FastifyRequest, reply: FastifyReply) => {
-    const todos = store.findAll()
-    return reply.status(200).send({ todos })
-  })
+  app.get(
+    '/todos',
+    { schema: { response: { 200: todoListResponseSchema } } },
+    async (_req: FastifyRequest, reply: FastifyReply) => {
+      const todos = store.findAll()
+      return reply.status(200).send({ todos })
+    }
+  )
 
   // POST /todos
   app.post(
     '/todos',
-    { schema: { body: createBodySchema } },
+    { schema: { body: createBodySchema, response: { 201: singleTodoResponseSchema } } },
     async (
       req: FastifyRequest<{ Body: CreateTodoInput }>,
       reply: FastifyReply
@@ -43,6 +80,7 @@ export async function todosRoutes(app: FastifyInstance): Promise<void> {
   // GET /todos/:id
   app.get(
     '/todos/:id',
+    { schema: { response: { 200: singleTodoResponseSchema } } },
     async (
       req: FastifyRequest<{ Params: { id: string } }>,
       reply: FastifyReply
@@ -58,7 +96,7 @@ export async function todosRoutes(app: FastifyInstance): Promise<void> {
   // PATCH /todos/:id
   app.patch(
     '/todos/:id',
-    { schema: { body: updateBodySchema } },
+    { schema: { body: updateBodySchema, response: { 200: singleTodoResponseSchema } } },
     async (
       req: FastifyRequest<{ Params: { id: string }; Body: UpdateTodoInput }>,
       reply: FastifyReply
