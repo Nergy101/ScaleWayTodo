@@ -10,6 +10,7 @@ env:
   SCW_REGION: nl-ams
   SCW_REGISTRY: rg.nl-ams.scw.cloud
   NODE_VERSION: '20'
+  PROJECT_NAME: scaleway-todo
 
 jobs:
   lint-and-test:
@@ -88,8 +89,8 @@ jobs:
           file: Dockerfile.api
           push: true
           tags: |
-            ${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ vars.PROJECT_NAME }}-api:${{ github.sha }}
-            ${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ vars.PROJECT_NAME }}-api:latest
+            ${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ env.PROJECT_NAME }}-api:${{ github.sha }}
+            ${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ env.PROJECT_NAME }}-api:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -100,8 +101,8 @@ jobs:
           file: Dockerfile.ui
           push: true
           tags: |
-            ${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ vars.PROJECT_NAME }}-ui:${{ github.sha }}
-            ${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ vars.PROJECT_NAME }}-ui:latest
+            ${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ env.PROJECT_NAME }}-ui:${{ github.sha }}
+            ${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ env.PROJECT_NAME }}-ui:latest
           build-args: |
             API_URL=${{ secrets.API_URL }}
           cache-from: type=gha
@@ -123,7 +124,7 @@ jobs:
         run: |
           docker run --rm \
             -e DATABASE_URL=${{ secrets.DATABASE_URL }} \
-            ${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ vars.PROJECT_NAME }}-api:${{ github.sha }} \
+            ${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ env.PROJECT_NAME }}-api:${{ github.sha }} \
             node dist/api/migrate.js
 
   deploy:
@@ -144,7 +145,7 @@ jobs:
         run: |
           scw container container update \
             ${{ secrets.SCW_API_CONTAINER_ID }} \
-            registry-image=${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ vars.PROJECT_NAME }}-api:${{ github.sha }} \
+            registry-image=${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ env.PROJECT_NAME }}-api:${{ github.sha }} \
             region=${{ env.SCW_REGION }}
           scw container container deploy ${{ secrets.SCW_API_CONTAINER_ID }} region=${{ env.SCW_REGION }}
 
@@ -157,6 +158,6 @@ jobs:
         run: |
           scw container container update \
             ${{ secrets.SCW_UI_CONTAINER_ID }} \
-            registry-image=${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ vars.PROJECT_NAME }}-ui:${{ github.sha }} \
+            registry-image=${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ env.PROJECT_NAME }}-ui:${{ github.sha }} \
             region=${{ env.SCW_REGION }}
           scw container container deploy ${{ secrets.SCW_UI_CONTAINER_ID }} region=${{ env.SCW_REGION }}
