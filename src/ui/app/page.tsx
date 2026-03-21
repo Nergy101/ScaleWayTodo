@@ -283,7 +283,7 @@ export default function HomePage() {
                   </svg>
                 </div>
                 <div>
-                  <p className="text-slate-100 font-bold text-lg">You're all caught up!</p>
+                  <p className="text-slate-100 font-bold text-lg">You&apos;re all caught up!</p>
                   <p className="text-slate-500 text-sm mt-1">No active tasks right now</p>
                 </div>
               </>
