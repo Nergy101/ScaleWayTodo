@@ -146,6 +146,7 @@ jobs:
             ${{ secrets.SCW_API_CONTAINER_ID }} \
             registry-image=${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ vars.PROJECT_NAME }}-api:${{ github.sha }} \
             region=${{ env.SCW_REGION }}
+          scw container container deploy ${{ secrets.SCW_API_CONTAINER_ID }} region=${{ env.SCW_REGION }}
 
       - name: Deploy UI container
         env:
@@ -158,3 +159,4 @@ jobs:
             ${{ secrets.SCW_UI_CONTAINER_ID }} \
             registry-image=${{ secrets.SCW_REGISTRY_ENDPOINT }}/${{ vars.PROJECT_NAME }}-ui:${{ github.sha }} \
             region=${{ env.SCW_REGION }}
+          scw container container deploy ${{ secrets.SCW_UI_CONTAINER_ID }} region=${{ env.SCW_REGION }}

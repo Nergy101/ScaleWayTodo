@@ -9,7 +9,8 @@ RUN pnpm install --frozen-lockfile
 COPY tsconfig.json tsconfig.api.json ./
 COPY src/api/ ./src/api/
 
-RUN pnpm build:api
+# Build TypeScript, then prune dev-only packages so the next stage is lean
+RUN pnpm build:api && pnpm prune --prod
 
 FROM --platform=linux/amd64 node:20-alpine AS runner
 WORKDIR /app

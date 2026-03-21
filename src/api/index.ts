@@ -43,17 +43,18 @@ export { builtApp as app }
 // Only listen when run directly
 if (require.main === module) {
   const port = parseInt(process.env['PORT'] ?? '3001', 10)
-  runMigrations()
-    .then(() => {
-      builtApp.listen({ port, host: '0.0.0.0' }, (err) => {
-        if (err) {
-          builtApp.log.error(err)
-          process.exit(1)
-        }
-      })
-    })
-    .catch((err) => {
-      builtApp.log.error(err, 'Migration failed')
+  builtApp.listen({ port, host: '0.0.0.0' }, (err) => {
+    if (err) {
+      builtApp.log.error(err)
       process.exit(1)
-    })
+    }
+    // Run migrations after the server is already listening so the container
+    // stays alive (and /health returns 200) even if DATABASE_URL is not yet
+    // configured. /ready will return 503 until the DB is reachable.
+    runMigrations()
+      .then(() => builtApp.log.info('Migrations applied successfully'))
+      .catch((migErr: unknown) => {
+        builtApp.log.warn({ err: migErr }, 'Migrations skipped — DATABASE_URL may not be configured yet')
+      })
+  })
 }

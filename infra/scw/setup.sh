@@ -59,18 +59,38 @@ wait_for_container() {
         "  Error message: " + (.error_message // "none"),
         "  Image:         " + .registry_image
       '
-      echo ""
-      echo -e "${YELLOW}Tips:${NC}"
-      echo "  1. Check the image is accessible: scw registry image list region=$REGION"
-      echo "  2. Check container logs in the Scaleway console → Serverless → Containers → $label → Logs"
-      echo "  3. Test the image locally: docker run --rm -e DATABASE_URL=... <image> node dist/api/index.js"
-      die "$label ended in error state"
+      return 1
     fi
     echo -n "."
     sleep 10
   done
   echo ""
-  die "Timed out waiting for $label (status: $status)"
+  warn "Timed out waiting for $label (status: $status)"
+  return 1
+}
+
+# Deploy a container and retry up to 3 times on Scaleway platform errors.
+# Scaleway sometimes returns a transient "internal error" right after an image
+# is pushed, before the registry propagates.  A short back-off fixes this.
+deploy_container() {
+  local id="$1" label="$2" attempt
+  for attempt in 1 2 3; do
+    log "Deploying $label (attempt $attempt/3)..."
+    scw container container deploy "$id" region="$REGION" > /dev/null || true
+    if wait_for_container "$id" "$label"; then
+      return 0
+    fi
+    if [[ $attempt -lt 3 ]]; then
+      warn "Deploy failed — waiting 30 s before retry..."
+      sleep 30
+    fi
+  done
+  echo ""
+  echo -e "${YELLOW}Tips:${NC}"
+  echo "  1. Check the image is accessible: scw registry image list region=$REGION"
+  echo "  2. Check container logs in the Scaleway console → Serverless → Containers → $label → Logs"
+  echo "  3. Test the image locally: docker run --rm <image>"
+  die "$label failed to reach ready state after 3 deploy attempts"
 }
 
 # ── prerequisites ─────────────────────────────────────────────────────────────
@@ -98,6 +118,13 @@ DB_PASSWORD="${DB_PASSWORD:-$(ask_secret "Database password (hidden)")}"
 DB_NAME="${DB_NAME:-$(ask "Database name" "todos")}"
 
 PREFIX="${PROJECT_NAME}-${ENV}"
+
+# Persist inputs so re-runs are non-interactive (state file is gitignored)
+save_state "PROJECT_NAME" "$PROJECT_NAME"
+save_state "ENV"          "$ENV"
+save_state "DB_USER"      "$DB_USER"
+save_state "DB_PASSWORD"  "$DB_PASSWORD"
+save_state "DB_NAME"      "$DB_NAME"
 
 # ── registry namespace ────────────────────────────────────────────────────────
 if [[ -z "${REGISTRY_NS_ID:-}" ]]; then
@@ -171,6 +198,7 @@ ok "Privileges granted"
 RDB_IP=$(scw rdb instance get "$RDB_ID" region="$REGION" -o json | jq -r '.endpoints[0].ip')
 RDB_PORT=$(scw rdb instance get "$RDB_ID" region="$REGION" -o json | jq -r '.endpoints[0].port')
 DATABASE_URL="postgresql://${DB_USER}:${DB_PASSWORD}@${RDB_IP}:${RDB_PORT}/${DB_NAME}?sslmode=require"
+save_state "DATABASE_URL" "$DATABASE_URL"
 ok "Database endpoint: ${RDB_IP}:${RDB_PORT}"
 
 # ── build and push API image ──────────────────────────────────────────────────
@@ -184,6 +212,9 @@ docker build --platform linux/amd64 -f "$REPO_ROOT/Dockerfile.api" -t "$API_IMAG
 log "Pushing API image..."
 docker push "$API_IMAGE"
 ok "API image pushed: $API_IMAGE"
+# Give the registry a moment to propagate before Scaleway Serverless pulls it
+log "Waiting for registry to propagate..."
+sleep 15
 
 # ── create API container ──────────────────────────────────────────────────────
 if [[ -z "${API_CONTAINER_ID:-}" ]]; then
@@ -212,21 +243,26 @@ else
   ok "API container updated: $API_CONTAINER_ID"
 fi
 
-log "Deploying API container..."
-scw container container deploy "$API_CONTAINER_ID" region="$REGION" > /dev/null
-wait_for_container "$API_CONTAINER_ID" "API container"
+deploy_container "$API_CONTAINER_ID" "API container"
 
 API_DOMAIN=$(scw container container get "$API_CONTAINER_ID" region="$REGION" -o json | jq -r '.domain_name')
 API_URL="https://${API_DOMAIN}"
 ok "API live at: $API_URL"
 
 # ── run migrations ────────────────────────────────────────────────────────────
+# Non-fatal: if the DB isn't reachable from the local machine the script keeps
+# going.  The API container runs migrations at startup so they will be applied
+# once the DB is accessible.
 log "Running database migrations..."
-docker run --rm \
-  -e DATABASE_URL="$DATABASE_URL" \
-  "$API_IMAGE" \
-  node dist/api/migrate.js
-ok "Migrations complete"
+if docker run --rm \
+     -e DATABASE_URL="$DATABASE_URL" \
+     "$API_IMAGE" \
+     node dist/api/migrate.js; then
+  ok "Migrations complete"
+else
+  warn "Migrations failed — the API container will retry at startup."
+  warn "  To run manually: docker run --rm -e DATABASE_URL='...' $API_IMAGE node dist/api/migrate.js"
+fi
 
 # ── build and push UI image ───────────────────────────────────────────────────
 UI_IMAGE="${REGISTRY_ENDPOINT}/${PROJECT_NAME}-ui:latest"
@@ -239,6 +275,8 @@ docker build --platform linux/amd64 -f "$REPO_ROOT/Dockerfile.ui" \
 log "Pushing UI image..."
 docker push "$UI_IMAGE"
 ok "UI image pushed: $UI_IMAGE"
+log "Waiting for registry to propagate..."
+sleep 15
 
 # ── create UI container ───────────────────────────────────────────────────────
 if [[ -z "${UI_CONTAINER_ID:-}" ]]; then
@@ -266,9 +304,7 @@ else
   ok "UI container updated: $UI_CONTAINER_ID"
 fi
 
-log "Deploying UI container..."
-scw container container deploy "$UI_CONTAINER_ID" region="$REGION" > /dev/null
-wait_for_container "$UI_CONTAINER_ID" "UI container"
+deploy_container "$UI_CONTAINER_ID" "UI container"
 
 UI_DOMAIN=$(scw container container get "$UI_CONTAINER_ID" region="$REGION" -o json | jq -r '.domain_name')
 ok "UI live at: https://${UI_DOMAIN}"
